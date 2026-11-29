@@ -19,3 +19,6 @@ coverage/
 # Python / OS
 venv/
 .DS_Store
+
+.vercel
+.env*
