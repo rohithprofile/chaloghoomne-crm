@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import {
   AiLeadNotFoundError,
   AiNotConfiguredError,
+  AiUpstreamUnavailableError,
   generateWhatsAppReply,
 } from "@/lib/ai/gemini";
 import { requireAdminSession } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getRequestClientIp } from "@/lib/rate-limit";
 import { aiWhatsAppReplySchema, parseJsonBody } from "@/lib/validations/crm";
 import {
   apiError,
@@ -19,9 +20,13 @@ export async function POST(req: Request): Promise<NextResponse> {
     return auth.error;
   }
 
-  const rl = checkRateLimit(`ai:${auth.user.id}`, 20, 60_000);
-  if (!rl.allowed) {
-    return rateLimitExceededResponse(rl.retryAfterSec);
+  const userRl = checkRateLimit(`ai-user:${auth.user.id}`, 20, 60_000);
+  if (!userRl.allowed) {
+    return rateLimitExceededResponse(userRl.retryAfterSec);
+  }
+  const ipRl = checkRateLimit(`ai-ip:${getRequestClientIp(req)}`, 30, 60_000);
+  if (!ipRl.allowed) {
+    return rateLimitExceededResponse(ipRl.retryAfterSec);
   }
 
   const parsed = await parseJsonBody(req, aiWhatsAppReplySchema);
@@ -37,10 +42,16 @@ export async function POST(req: Request): Promise<NextResponse> {
       customInstruction: parsed.data.customInstruction,
       actorName: auth.user.name,
     });
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json(result, {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     if (error instanceof AiNotConfiguredError) {
       return apiError(503, "AI_NOT_CONFIGURED", error.message);
+    }
+    if (error instanceof AiUpstreamUnavailableError) {
+      return apiError(503, "AI_TEMPORARILY_UNAVAILABLE", error.message);
     }
     if (error instanceof AiLeadNotFoundError) {
       return apiError(404, "NOT_FOUND", error.message);

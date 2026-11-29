@@ -1,6 +1,6 @@
 # ChaloGhoomne — Mini Travel & Visa CRM
 
-A full-stack travel agency storefront and operations CRM engineered for **ChaloGhoomne**, unifying public package discovery and enquiry capture (`/`) with a real-time operations workspace (`/dashboard`) for lead pipeline management, scheduled follow-up queues, Dubai & international visa compliance tracking, repeat bookings with partial INR payment ledgers, and server-side **Gemini 2.5 Flash** sales intelligence.
+A full-stack travel agency storefront and operations CRM engineered for **ChaloGhoomne**, unifying public package discovery, an AI Travel & Visa Concierge chatbot, and enquiry capture (`/`) with a real-time operations workspace (`/dashboard`) for lead pipeline management, scheduled follow-up queues, Dubai & international visa compliance tracking, repeat bookings with partial INR payment ledgers, and server-side **Gemini 3.8 Flash** sales intelligence.
 
 ---
 
@@ -16,12 +16,14 @@ A full-stack travel agency storefront and operations CRM engineered for **ChaloG
   - **Follow-Up Action Queue (`/dashboard/followups`):** Time-bucketed execution (`overdue`, `today`, `upcoming`, `completed`) across `WHATSAPP`, `CALL`, `EMAIL`, and `MEETING` channels.
   - **Dubai & Global Visa Desk (`/dashboard/visas`):** Interactive `VisaDocumentFolder` cycling document statuses (`MISSING` → `RECEIVED` → `VERIFIED`), 3–4 working days Dubai SLA tracking, upfront visa fee switch (`feePaidInAdvance`), Okay-to-Board (`otbRequired` / `otbCleared`) flags, `<48h` pre-travel correction window alerts (`correctionInformedAt`), and `BLACKLIST_HOLD` escalation handling.
   - **Bookings & Repeat Trips Ledger (`/dashboard/bookings`):** Supports repeat trips (`Lead 1 → N Booking`) and partial INR payments (`PENDING` → `PARTIAL` → `PAID` / `REFUNDED`), automatically advancing converted leads to `BOOKED`.
-  - **Packages & Team Admin (`/dashboard/packages`, `/dashboard/team`, `/dashboard/settings`):** Live catalog management, `SUPER_ADMIN`/`ADMIN` team provisioning (`GET/POST/PATCH /api/admin/users`), and system health diagnostics (`GET /api/health`).
+  - **Travel & Visa AI Concierge Chatbot (`POST /api/public/chat`):** Interactive floating assistant (`src/components/landing/LandingChatWidget.tsx`) grounded in live PostgreSQL packages and ChaloGhoomne visa policies, strictly domain-restricted to travel, tours, visas, and enquiries (refuses off-topic & jailbreak requests) with 1-click package pre-fill into the enquiry builder.
+  - **Packages & Team Admin (`/dashboard/packages`, `/dashboard/team`, `/dashboard/settings`):** Live catalog management, role-guarded `SUPER_ADMIN`/`ADMIN` team provisioning (`GET/POST/PATCH /api/admin/users`) hidden from `AGENT` (Visa Executive) sidebars with instant SSE role/permission syncing, and system health diagnostics (`GET /api/health`).
   - **Zero-Delay Multi-Tab & Multi-Session Sync:** 3-tier propagation combining browser `BroadcastChannel("chaloghoomne-crm")`, in-process Node `EventEmitter` push, and a PostgreSQL `CrmEvent` SSE cursor stream (`GET /api/events/stream`).
-- [x] **Gemini 2.5 Flash AI Co-Pilot (Server-Only)**
+- [x] **Gemini 3.8 Flash AI Co-Pilot & API Key Protection (Server-Only)**
+  - **Model & Resilient Fallback (`src/lib/ai/gemini.ts`):** Defaults to `gemini-3.8-flash` (overridable via `GEMINI_MODEL`) with automatic fallback (`gemini-3.7-flash` -> `gemini-3.5-flash` -> `gemini-3.1-flash-lite`) if an upstream preview endpoint returns transient `503`/`429`.
   - **Structured Lead Intelligence Summary (`POST /api/ai/lead-summary`):** Strict JSON schema (`temperature`, `intentScore`, `travelerProfile`, `keyRequirements`, `visaReadiness`, `risksOrBlockers`, `recommendedNextAction`) cached in PostgreSQL via SHA-256 `aiSummaryHash`.
   - **DB-Grounded WhatsApp Reply Studio (`POST /api/ai/whatsapp-reply`):** Anchors replies to authoritative `TourPackage`, `VisaApplication`, and `Booking` records across 8 intents and 4 tones, generates `https://wa.me/...` deep links, and logs every call in `AiInteractionLog`.
-  - **Prompt-Injection Sandboxing & Graceful Degradation:** Isolates customer text inside `<customer_data>` delimiters and returns HTTP `503 AI_NOT_CONFIGURED` cleanly when `GEMINI_API_KEY` is blank—keeping all core CRM workflows operational.
+  - **Rate Limiting, Sandboxing & Key Protection:** `GEMINI_API_KEY` stays strictly server-side in `.env` (never exposed to `NEXT_PUBLIC_*`, client bundles, or error payloads), protected by multi-tier sliding-window rate limits (`10/min` & `40/hr` per IP + `120/min` global cap on `/api/public/chat`; `20/min` per user + `30/min` per IP on `/api/ai/*`), 16 KB payload caps, Zod validation, `<visitor_question>` / `<customer_data>` prompt-injection sandboxing, and graceful `503 AI_NOT_CONFIGURED` fallback when unconfigured.
 - [x] **Hardened Auth & First-Run Bootstrap (`/login`, `/setup`)**
   - Next.js 16 `src/proxy.ts` edge-fast cookie guard on `/dashboard/:path*` paired with full server JWT + `isActive` DB verification in `src/app/dashboard/layout.tsx` and `requireAdminSession()`.
   - `POST /api/auth/bootstrap` creates `SUPER_ADMIN` when `userCount === 0`, then locks with `403 SETUP_LOCKED` unless a valid `ADMIN_INVITE_CODE` is supplied.
@@ -38,7 +40,7 @@ A full-stack travel agency storefront and operations CRM engineered for **ChaloG
 | **Framework** | **Next.js 16** (App Router, `src/proxy.ts`, TypeScript `strict: true`) | Unified SSR storefront, `/dashboard/*` workspace, and `/api/*` route handlers with zero CORS overhead and strict server-secret boundaries. |
 | **UI & Motion** | **React 19**, **Tailwind CSS v4** (`@tailwindcss/postcss`), **Motion**, **Lucide React** | Editorial Fernly token system (`src/app/globals.css`) and tactile `VisaDocumentFolder` interactions. |
 | **Database & ORM** | **PostgreSQL 18** + **Prisma 6** (`@prisma/client` / `prisma`) | Relational integrity across leads, visas, repeat bookings, and `$transaction` atomic writes with monotonic `CrmEvent` sequence IDs. |
-| **AI Engine** | **Gemini 2.5 Flash** via **`@google/genai`** | Fast structured JSON extraction and grounded WhatsApp copy generation executed exclusively on the server (`src/lib/ai/gemini.ts`). |
+| **AI Engine** | **Gemini 3.8 Flash** (`+ 3.7 / 3.5 / 3.1-flash-lite` fallback) via **`@google/genai`** | Fast structured JSON extraction, grounded WhatsApp copy, and domain-restricted landing chatbot executed exclusively on the server (`src/lib/ai/gemini.ts`). |
 | **Security & Validation** | **`jose`** (HS256 JWT), Node **`crypto`** (`scryptSync`, `timingSafeEqual`, `sha256`), **`zod` v4** | Native standard-library cryptography (zero C++ native build friction) paired with strict runtime schema validation. |
 | **Real-Time Sync** | **SSE** (`GET /api/events/stream`) + **Node `EventEmitter`** + **`BroadcastChannel`** | Serverless-compatible live updates without external WebSocket brokers. |
 
@@ -54,7 +56,7 @@ A full-stack travel agency storefront and operations CRM engineered for **ChaloG
 | **Super Admin** (Demo Admin) | `admin@chaloghoomne.com` | `ChaloAdmin@2026` | Full CRM, team creation (`/dashboard/team`), package management, AI & visa desk |
 | **Visa Executive** (`AGENT`) | `visa@chaloghoomne.com` | `ChaloVisa@2026` | Day-to-day lead, follow-up, booking, and visa processing operations |
 
-The `/login` screen (`src/app/login/page.tsx`) also includes a **One-Click Demo Admin Sign-In** button (`POST /api/auth/login` with `{ demo: true }`) targeting the seeded local `admin@chaloghoomne.com` account while exercising real `jose` `HttpOnly` JWT issuance.
+The `/login` screen (`src/app/login/page.tsx`) also includes a **Demo Admin Sign-In** button (`POST /api/auth/login` with `{ demo: true }`) targeting the seeded local `admin@chaloghoomne.com` account while exercising real `jose` `HttpOnly` JWT issuance.
 
 ---
 
@@ -166,5 +168,5 @@ git check-ignore -v .env
 | **[01 — Architecture & Why](./documents/01-architecture-and-why.md)** | System topology & architectural tradeoffs | Why unified Next.js 16 App Router (`src/proxy.ts`) beats a split Express/FastAPI stack here, 3-tier SSE + `EventEmitter` + `CrmEvent` cursor + `BroadcastChannel` sync, exact repo tree, and Mermaid architecture diagram. |
 | **[02 — Database Schema & Workflow](./documents/02-database-schema-and-workflow.md)** | PostgreSQL 18 + Prisma 6 domain modeling | Complete Mermaid ER diagram, rationale for all 8 models & 14 enums, Dubai 3–4d SLA / OTB / `<48h` correction / `BLACKLIST_HOLD` visa logic, repeat-trip & partial INR bookings, indexing, and `$transaction` patterns. |
 | **[03 — Backend API & Security](./documents/03-backend-api-and-security.md)** | `/api/*` contracts & defense-in-depth | Complete endpoint catalog (`/api/public/*`, `/api/auth/*`, `/api/admin/users`, `/api/dashboard/stats`, `/api/events/stream`, CRM CRUD, `/api/ai/*`), Admin Creation Policy, `scrypt` + `timingSafeEqual`, `jose` JWT (`cg_session`), `zod` v4, and sliding-window rate limiting. |
-| **[04 — AI Integration & Prompts](./documents/04-ai-integration-and-prompts.md)** | Gemini 2.5 Flash engineering & safety | Server-only `src/lib/ai/gemini.ts`, structured JSON `AiLeadSummary` + SHA-256 `computeLeadContextHash` cache invalidation, DB-grounded WhatsApp Reply Studio, `<customer_data>` sandboxing, and `503 AI_NOT_CONFIGURED` handling. |
+| **[04 — AI Integration & Prompts](./documents/04-ai-integration-and-prompts.md)** | Gemini 3.8 Flash engineering & safety | Server-only `src/lib/ai/gemini.ts`, structured JSON `AiLeadSummary` + SHA-256 `computeLeadContextHash` cache invalidation, DB-grounded WhatsApp Reply Studio, domain-restricted `/api/public/chat`, rate limits, `<customer_data>` sandboxing, and `503` handling. |
 | **[05 — UI/UX & Deployment](./documents/05-ui-ux-and-deployment.md)** | Fernly design system & production rollout | Light/Dark + 4-accent theme engine (`src/app/globals.css`), Cold-Hero/Icon-Folder storefront UX, `/dashboard/*` workspace views, zero-delay Landing-to-Admin sync, secret hygiene pre-commit checklist, and Vercel + Neon/Supabase live deployment guide. |

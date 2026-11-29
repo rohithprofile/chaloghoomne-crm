@@ -421,6 +421,20 @@ export const aiWhatsAppReplySchema = z.object({
   customInstruction: optionalStringSchema(500),
 });
 
+export const publicChatTurnSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  text: z.string().trim().min(1).max(600),
+});
+
+export const publicChatSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(1, "Please enter a travel or visa question.")
+    .max(500, "Message must be 500 characters or fewer."),
+  history: z.array(publicChatTurnSchema).max(8).optional().default([]),
+});
+
 export async function parseJsonBody<T>(
   req: Request,
   schema: z.ZodType<T>,

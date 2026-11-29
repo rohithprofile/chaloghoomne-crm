@@ -8,6 +8,7 @@ import { LandingHero } from "./LandingHero";
 import { PackageShowcase } from "./PackageShowcase";
 import { PolicyComplianceStrip } from "./PolicyComplianceStrip";
 import { LandingFooter } from "./LandingFooter";
+import { LandingChatWidget } from "./LandingChatWidget";
 import type { PublicTourPackage } from "./types";
 import { useLandingTheme } from "./useLandingTheme";
 
@@ -96,6 +97,12 @@ export function LandingExperience({
         <PolicyComplianceStrip />
       </main>
       <LandingFooter />
+      <LandingChatWidget
+        packages={packages}
+        onSelectPackage={handleSelectPackage}
+        onStartVisaOnly={handleStartVisaOnly}
+        onStartEnquiry={scrollToEnquireSection}
+      />
     </div>
   );
 }

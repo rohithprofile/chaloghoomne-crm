@@ -174,3 +174,23 @@ export interface WhatsAppReplyResponsePayload {
   modelUsed: string;
   latencyMs: number;
 }
+
+export type PublicChatSuggestedAction =
+  | "none"
+  | "enquire"
+  | "visa_check"
+  | "packages";
+
+export interface PublicChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface PublicChatResponsePayload {
+  reply: string;
+  inDomain: boolean;
+  suggestedAction: PublicChatSuggestedAction;
+  recommendedPackageSlug: string | null;
+  modelUsed: string;
+  latencyMs: number;
+}
