@@ -34,12 +34,12 @@ export const GEMINI_MODEL =
 
 const GEMINI_MODEL_CHAIN = [
   GEMINI_MODEL,
-  "gemini-3.7-flash",
-  "gemini-3.5-flash",
   "gemini-3.1-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.7-flash",
 ].filter((model, index, list) => model.length > 0 && list.indexOf(model) === index);
 
-const GEMINI_ATTEMPT_TIMEOUT_MS = 10_000;
+const GEMINI_ATTEMPT_TIMEOUT_MS = 8_000;
 
 export class AiNotConfiguredError extends Error {
   readonly status = 503;
