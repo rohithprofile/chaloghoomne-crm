@@ -1,5 +1,14 @@
 import crypto from "node:crypto";
+import dns from "node:dns";
+import net from "node:net";
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
+
+// Force IPv4-first resolution in Node 20+/24 on dual-stack Windows/serverless networks
+// so Gemini API fetches do not stall 18s+ on unreachable IPv6 endpoints.
+dns.setDefaultResultOrder("ipv4first");
+if (typeof net.setDefaultAutoSelectFamily === "function") {
+  net.setDefaultAutoSelectFamily(false);
+}
 import { AiType, CrmAction, CrmEntity, type Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +39,7 @@ const GEMINI_MODEL_CHAIN = [
   "gemini-3.1-flash-lite",
 ].filter((model, index, list) => model.length > 0 && list.indexOf(model) === index);
 
-const GEMINI_ATTEMPT_TIMEOUT_MS = 18_000;
+const GEMINI_ATTEMPT_TIMEOUT_MS = 10_000;
 
 export class AiNotConfiguredError extends Error {
   readonly status = 503;
@@ -216,7 +225,11 @@ function isRetriableUpstreamError(err: unknown): boolean {
     msg.includes("quota") ||
     msg.includes("timeout") ||
     msg.includes("not_found") ||
-    msg.includes("overloaded")
+    msg.includes("overloaded") ||
+    msg.includes("fetch failed") ||
+    msg.includes("econnreset") ||
+    msg.includes("etimedout") ||
+    msg.includes("socket")
   );
 }
 
