@@ -1,0 +1,284 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  AGENT
+}
+
+enum PackageCategory {
+  DOMESTIC
+  INTERNATIONAL
+}
+
+enum LeadSource {
+  LANDING_PAGE
+  WHATSAPP
+  REFERRAL
+  B2B_AGENT
+  WALK_IN
+  INSTAGRAM
+}
+
+enum InquiryType {
+  VISA_ONLY
+  TOUR_PACKAGE
+  VISA_AND_PACKAGE
+}
+
+enum LeadStatus {
+  NEW_ENQUIRY
+  CONTACTED
+  QUOTED
+  NEGOTIATING
+  BOOKED
+  LOST
+}
+
+enum FollowUpChannel {
+  WHATSAPP
+  CALL
+  EMAIL
+  MEETING
+}
+
+enum FollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum VisaType {
+  TOURIST
+  BUSINESS
+  TRANSIT
+  E_VISA
+  STICKER_VISA
+}
+
+enum VisaStatus {
+  DOCUMENTS_PENDING
+  UNDER_REVIEW
+  SUBMITTED_TO_EMBASSY
+  BLACKLIST_HOLD
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  REFUNDED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AiType {
+  LEAD_SUMMARY
+  WHATSAPP_REPLY
+}
+
+enum CrmEntity {
+  LEAD
+  FOLLOWUP
+  VISA
+  BOOKING
+  PACKAGE
+  USER
+  AI
+}
+
+enum CrmAction {
+  CREATED
+  UPDATED
+  DELETED
+  AI_GENERATED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(AGENT)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  leads     Lead[]
+  followUps FollowUp[]
+  visas     VisaApplication[]
+}
+
+model TourPackage {
+  id                  String          @id @default(cuid())
+  title               String
+  slug                String          @unique
+  category            PackageCategory
+  destination         String
+  country             String
+  durationDays        Int
+  durationNights      Int
+  basePriceInr        Int
+  visaRequired        Boolean         @default(false)
+  defaultVisaSlaDays  Int             @default(4)
+  inclusions          String[]
+  itineraryHighlights String[]
+  imageUrl            String
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  leads    Lead[]
+  bookings Booking[]
+}
+
+model Lead {
+  id                  String      @id @default(cuid())
+  referenceCode       String      @unique
+  customerName        String
+  phone               String
+  whatsappNumber      String?
+  email               String?
+  source              LeadSource
+  inquiryType         InquiryType
+  destinationInterest String
+  travelDate          DateTime?
+  travelersCount      Int         @default(1)
+  budgetInr           Int?
+  notes               String?     @db.Text
+  status              LeadStatus  @default(NEW_ENQUIRY)
+  packageId           String?
+  assignedToId        String?
+  aiSummaryJson       Json?
+  aiSummaryHash       String?
+  aiSummaryUpdatedAt  DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  package    TourPackage?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  assignedTo User?              @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  followUps  FollowUp[]
+  visas      VisaApplication[]
+  bookings   Booking[]
+  aiLogs     AiInteractionLog[]
+
+  @@index([status, createdAt])
+}
+
+model FollowUp {
+  id           String          @id @default(cuid())
+  leadId       String
+  assignedToId String?
+  channel      FollowUpChannel @default(WHATSAPP)
+  scheduledAt  DateTime
+  status       FollowUpStatus  @default(PENDING)
+  remarks      String          @db.Text
+  outcome      String?         @db.Text
+  completedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  lead       Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignedTo User? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledAt])
+  @@index([leadId])
+}
+
+model VisaApplication {
+  id                   String     @id @default(cuid())
+  applicationRef       String     @unique
+  leadId               String
+  bookingId            String?
+  handledById          String?
+  country              String
+  visaType             VisaType   @default(TOURIST)
+  processingSlaDays    Int        @default(4)
+  status               VisaStatus @default(DOCUMENTS_PENDING)
+  documentChecklist    Json
+  feeAmountInr         Int
+  feePaidInAdvance     Boolean    @default(false)
+  otbRequired          Boolean    @default(false)
+  otbCleared           Boolean    @default(false)
+  travelDate           DateTime?
+  correctionInformedAt DateTime?
+  submissionDate       DateTime?
+  expectedDecisionDate DateTime?
+  embassyRemarks       String?    @db.Text
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  handledBy User?    @relation(fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, travelDate])
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  bookingRef      String        @unique
+  leadId          String
+  packageId       String
+  travelStartDate DateTime
+  travelEndDate   DateTime
+  travelersCount  Int
+  totalAmountInr  Int
+  paidAmountInr   Int           @default(0)
+  paymentStatus   PaymentStatus @default(PENDING)
+  bookingStatus   BookingStatus @default(CONFIRMED)
+  specialRequests String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  lead    Lead              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  package TourPackage       @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  visas   VisaApplication[]
+
+  @@index([bookingStatus, travelStartDate])
+}
+
+model AiInteractionLog {
+  id                String   @id @default(cuid())
+  leadId            String
+  type              AiType
+  intent            String?
+  tone              String?
+  promptContextMeta Json
+  generatedOutput   String   @db.Text
+  modelUsed         String
+  latencyMs         Int
+  createdAt         DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+model CrmEvent {
+  id        Int       @id @default(autoincrement())
+  entity    CrmEntity
+  action    CrmAction
+  entityId  String
+  title     String
+  detail    String?
+  actorName String
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}

@@ -1,0 +1,511 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, .fy-dark, .fy-dark *));
+
+@theme inline {
+  --color-background: var(--fy-canvas);
+  --color-muted: var(--fy-panel);
+  --color-card: var(--fy-card);
+  --color-foreground: var(--fy-ink);
+  --color-muted-foreground: var(--fy-muted);
+  --color-border: var(--fy-line);
+  --color-primary: var(--fy-a);
+  --color-ring: var(--fy-a);
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Warm Travel Atelier / Fernly Design System Token Engine
+   ========================================================================== */
+
+:root,
+.fy-root {
+  /* Offline-safe Atelier Typography Tokens */
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Dynamic Accent Anchor (ChaloGhoomne Forest Emerald default) */
+  --fy-a: #1d7347;
+
+  /* Dynamic Botanical & Brand Tonal Scale */
+  --fy-950: color-mix(in srgb, var(--fy-a) 52%, #07120c);
+  --fy-900: color-mix(in srgb, var(--fy-a) 68%, #09180f);
+  --fy-800: color-mix(in srgb, var(--fy-a) 84%, #0b1f14);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in srgb, var(--fy-a) 86%, #ffffff);
+  --fy-500: color-mix(in srgb, var(--fy-a) 70%, #ffffff);
+  --fy-400: color-mix(in srgb, var(--fy-a) 54%, #ffffff);
+  --fy-300: color-mix(in srgb, var(--fy-a) 36%, #ffffff);
+  --fy-200: color-mix(in srgb, var(--fy-a) 22%, #ffffff);
+  --fy-100: color-mix(in srgb, var(--fy-a) 12%, #ffffff);
+
+  /* Warm Atelier Light Surfaces */
+  --fy-canvas: #e9ebe9;
+  --fy-panel: #f5f6f5;
+  --fy-card: #fdfdfc;
+  --fy-card-hover: #ffffff;
+  --fy-ink: #121714;
+  --fy-ink-2: #333d37;
+  --fy-muted: #616d66;
+  --fy-soft: #8a948e;
+  --fy-line: rgba(18, 23, 20, 0.085);
+  --fy-line-strong: rgba(18, 23, 20, 0.16);
+  --fy-track: #e6eae7;
+  --fy-hatch-line: rgba(18, 23, 20, 0.12);
+  --fy-hatch-bg: rgba(18, 23, 20, 0.03);
+  --fy-glass: rgba(253, 253, 252, 0.84);
+  --fy-shadow:
+    0 1px 2px rgba(14, 22, 17, 0.04),
+    0 10px 28px -16px rgba(14, 22, 17, 0.11);
+  --fy-shadow-lg:
+    0 2px 6px rgba(14, 22, 17, 0.05),
+    0 22px 48px -18px rgba(14, 22, 17, 0.18);
+
+  /* Semantic Status Pastel Chips */
+  --fy-success-bg: color-mix(in srgb, var(--fy-a) 12%, #ffffff);
+  --fy-success-fg: color-mix(in srgb, var(--fy-a) 88%, #07120c);
+  --fy-success-bd: color-mix(in srgb, var(--fy-a) 26%, transparent);
+
+  --fy-warn-bg: #fef7e8;
+  --fy-warn-fg: #9a5708;
+  --fy-warn-bd: rgba(180, 108, 12, 0.24);
+
+  --fy-danger-bg: #fdf0f0;
+  --fy-danger-fg: #a92424;
+  --fy-danger-bd: rgba(185, 38, 38, 0.24);
+
+  --fy-info-bg: #eef4fc;
+  --fy-info-fg: #1d4ed8;
+  --fy-info-bd: rgba(31, 79, 168, 0.22);
+
+  --fy-neutral-bg: #eff1ef;
+  --fy-neutral-fg: #4a554f;
+  --fy-neutral-bd: rgba(18, 23, 20, 0.12);
+
+  color-scheme: light;
+}
+
+/* Optional declarative accent presets */
+[data-accent="emerald"] {
+  --fy-a: #1d7347;
+}
+[data-accent="ocean"] {
+  --fy-a: #1f4fa8;
+}
+[data-accent="teal"] {
+  --fy-a: #0f766e;
+}
+[data-accent="ember"] {
+  --fy-a: #b1491d;
+}
+
+.fy-root.fy-dark,
+.fy-dark,
+.dark {
+  --fy-canvas: #0b0f0d;
+  --fy-panel: #121815;
+  --fy-card: #171f1b;
+  --fy-card-hover: #1d2722;
+  --fy-ink: #f1f4f2;
+  --fy-ink-2: #c6d0ca;
+  --fy-muted: #919e96;
+  --fy-soft: #68756e;
+  --fy-line: rgba(241, 244, 242, 0.095);
+  --fy-line-strong: rgba(241, 244, 242, 0.18);
+  --fy-track: #222d27;
+  --fy-hatch-line: rgba(241, 244, 242, 0.16);
+  --fy-hatch-bg: rgba(241, 244, 242, 0.035);
+  --fy-glass: rgba(23, 31, 27, 0.84);
+  --fy-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.30),
+    0 12px 30px -14px rgba(0, 0, 0, 0.56);
+  --fy-shadow-lg:
+    0 4px 14px rgba(0, 0, 0, 0.40),
+    0 24px 52px -16px rgba(0, 0, 0, 0.72);
+
+  --fy-300: color-mix(in srgb, var(--fy-a) 48%, #171f1b);
+  --fy-200: color-mix(in srgb, var(--fy-a) 34%, #171f1b);
+  --fy-100: color-mix(in srgb, var(--fy-a) 22%, #171f1b);
+
+  --fy-success-bg: color-mix(in srgb, var(--fy-a) 24%, #121815);
+  --fy-success-fg: #6ee7b7;
+  --fy-success-bd: color-mix(in srgb, var(--fy-a) 42%, transparent);
+
+  --fy-warn-bg: rgba(217, 119, 6, 0.16);
+  --fy-warn-fg: #fbbf24;
+  --fy-warn-bd: rgba(251, 191, 36, 0.28);
+
+  --fy-danger-bg: rgba(220, 38, 38, 0.18);
+  --fy-danger-fg: #fca5a5;
+  --fy-danger-bd: rgba(248, 113, 113, 0.30);
+
+  --fy-info-bg: rgba(59, 130, 246, 0.16);
+  --fy-info-fg: #93c5fd;
+  --fy-info-bd: rgba(147, 197, 253, 0.28);
+
+  --fy-neutral-bg: rgba(241, 244, 242, 0.08);
+  --fy-neutral-fg: #c6d0ca;
+  --fy-neutral-bd: rgba(241, 244, 242, 0.16);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--fy-canvas);
+    color: var(--fy-ink);
+    font-family: var(--font-sans);
+    transition:
+      background-color 220ms ease,
+      color 220ms ease;
+  }
+
+  * {
+    border-color: var(--fy-line);
+  }
+}
+
+/* ==========================================================================
+   Fernly Surface, Button, Pattern & Layout Primitives
+   ========================================================================== */
+
+.fy-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--fy-600) 0%, var(--fy-700) 100%);
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 6px color-mix(in srgb, var(--fy-a) 28%, transparent);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 160ms ease,
+    box-shadow 160ms ease;
+  cursor: pointer;
+}
+
+.fy-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 6px 16px -4px color-mix(in srgb, var(--fy-a) 42%, transparent);
+}
+
+.fy-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.fy-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fy-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--fy-card);
+  color: var(--fy-ink);
+  font-weight: 500;
+  border: 1px solid var(--fy-line);
+  box-shadow: 0 1px 2px rgba(14, 22, 17, 0.03);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+  cursor: pointer;
+}
+
+.fy-ghost:hover:not(:disabled) {
+  background-color: var(--fy-panel);
+  border-color: var(--fy-line-strong);
+}
+
+.fy-ghost:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.fy-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  font-weight: 500;
+  background-color: var(--fy-panel);
+  color: var(--fy-ink-2);
+  box-shadow: inset 0 0 0 1px var(--fy-line);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.fy-chip[data-active="true"],
+.fy-chip.is-active {
+  background-color: var(--fy-100);
+  color: var(--fy-900);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fy-a) 32%, transparent);
+}
+
+.fy-dark .fy-chip[data-active="true"],
+.fy-dark .fy-chip.is-active {
+  color: #e6f7ee;
+}
+
+.fy-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    138deg,
+    var(--fy-950) 0%,
+    var(--fy-800) 56%,
+    var(--fy-700) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    var(--fy-shadow-lg);
+}
+
+.fy-swirl {
+  position: relative;
+  overflow: hidden;
+}
+
+.fy-swirl::before {
+  content: "";
+  position: absolute;
+  inset: -30% -15% auto auto;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.fy-hatch {
+  background-color: var(--fy-hatch-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--fy-hatch-line) 0,
+    var(--fy-hatch-line) 1.5px,
+    transparent 1.5px,
+    transparent 7px
+  );
+}
+
+.fy-sw-hatch {
+  display: inline-block;
+  background-color: var(--fy-hatch-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--fy-hatch-line) 0,
+    var(--fy-hatch-line) 1.2px,
+    transparent 1.2px,
+    transparent 4.5px
+  );
+  border: 1px solid var(--fy-line-strong);
+}
+
+.fy-stem {
+  position: relative;
+  filter: drop-shadow(0 8px 18px rgba(14, 22, 17, 0.16));
+}
+
+.fy-stem::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%) rotate(45deg);
+  background-color: var(--fy-950);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Responsive 12-column Fernly Dashboard Grid */
+.fy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .fy-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .fy-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Responsive Kanban Board: Horizontal Snap on Mobile/Tablet, 4-6 Cols on Desktop */
+.fy-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(264px, 84vw);
+  gap: 0.875rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.5rem;
+}
+
+.fy-kanban > * {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .fy-kanban {
+    grid-auto-columns: minmax(276px, 44vw);
+  }
+}
+
+@media (min-width: 1280px) {
+  .fy-kanban {
+    grid-auto-flow: row;
+    grid-auto-columns: unset;
+    grid-template-columns: repeat(var(--fy-kanban-cols, 6), minmax(0, 1fr));
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding-bottom: 0;
+  }
+}
+
+/* Event & Follow-Up Agenda Rows with Left Status Stripe */
+.fy-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fy-evt {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem 0.875rem 0.75rem 1.05rem;
+  background-color: var(--fy-panel);
+  border: 1px solid var(--fy-line);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.fy-evt:hover {
+  background-color: var(--fy-card-hover);
+  border-color: var(--fy-line-strong);
+}
+
+.fy-evt::before {
+  content: "";
+  position: absolute;
+  left: 0.375rem;
+  top: 0.625rem;
+  bottom: 0.625rem;
+  width: 3px;
+  border-radius: 9999px;
+  background-color: var(--fy-a);
+}
+
+.fy-evt[data-tone="success"]::before {
+  background-color: var(--fy-a);
+}
+
+.fy-evt[data-tone="warn"]::before {
+  background-color: #d97706;
+}
+
+.fy-evt[data-tone="danger"]::before {
+  background-color: #dc2626;
+}
+
+.fy-evt[data-tone="info"]::before {
+  background-color: #2563eb;
+}
+
+.fy-evt[data-tone="neutral"]::before {
+  background-color: var(--fy-soft);
+}
+
+/* Custom & Hidden Scrollbar Utilities */
+.fy-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fy-line-strong) transparent;
+}
+
+.fy-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.fy-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fy-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--fy-line-strong);
+  border-radius: 9999px;
+}
+
+.fy-noscroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.fy-noscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.fy-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

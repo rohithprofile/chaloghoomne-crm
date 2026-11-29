@@ -1,0 +1,21 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Next.js & Build Outputs
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Logs & Coverage
+*.log
+coverage/
+
+# Python / OS
+venv/
+.DS_Store
