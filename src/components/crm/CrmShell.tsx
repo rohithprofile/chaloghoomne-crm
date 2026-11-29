@@ -40,6 +40,7 @@ import {
 } from "react";
 import { Avatar, ChaloLogo, StatusPill } from "@/components/ui/fernly-primitives";
 import {
+  broadcastLocalSync,
   useRealtimeSync,
   type RealtimeSyncStatus,
 } from "@/hooks/useRealtimeSync";
@@ -152,6 +153,7 @@ export interface CrmRealtimeContextValue {
 
 export interface CrmShellContextValue {
   user: AuthUser;
+  refreshUser: () => Promise<void>;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
 }
@@ -244,6 +246,38 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
     document.documentElement.setAttribute("data-accent", accent);
   }, [dark, accent]);
 
+  const [currentUser, setCurrentUser] = useState<AuthUser>(initialUser);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/login");
+        router.refresh();
+        return;
+      }
+      if (!res.ok) return;
+      const body = (await res.json().catch(() => ({}))) as { user?: AuthUser };
+      if (body.user) {
+        const nextUser = body.user;
+        setCurrentUser((prev) => {
+          if (
+            prev.id !== nextUser.id ||
+            prev.role !== nextUser.role ||
+            prev.name !== nextUser.name ||
+            prev.email !== nextUser.email
+          ) {
+            router.refresh();
+            return nextUser;
+          }
+          return prev;
+        });
+      }
+    } catch {
+      // Ignore transient offline/network errors
+    }
+  }, [router]);
+
   const [searchQuery, setSearchQuery] = useState<string>("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -335,9 +369,20 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
         setToastEvent(null);
       }, 6500);
       void refreshBadges();
+      if (evt.entity === "USER") {
+        void refreshUser();
+      }
     },
-    [refreshBadges],
+    [refreshBadges, refreshUser],
   );
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refreshUser();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshUser]);
 
   useEffect(() => {
     return () => {
@@ -393,6 +438,12 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
     setSigningOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      broadcastLocalSync({
+        entity: "USER",
+        action: "UPDATED",
+        entityId: currentUser.id,
+        title: `${currentUser.name} signed out`,
+      });
     } catch {
       // Ignore error and navigate to login
     } finally {
@@ -449,12 +500,16 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
 
   const shellValue = useMemo<CrmShellContextValue>(
     () => ({
-      user: initialUser,
+      user: currentUser,
+      refreshUser,
       searchQuery,
       setSearchQuery,
     }),
-    [initialUser, searchQuery],
+    [currentUser, refreshUser, searchQuery],
   );
+
+  const canManageTeam =
+    currentUser.role === "SUPER_ADMIN" || currentUser.role === "ADMIN";
 
   const menuNavItems = [
     {
@@ -502,11 +557,15 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
   ];
 
   const adminNavItems = [
-    {
-      href: "/dashboard/team",
-      label: "Team & Access",
-      icon: ShieldCheck,
-    },
+    ...(canManageTeam
+      ? [
+          {
+            href: "/dashboard/team",
+            label: "Team & Access",
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
     {
       href: "/dashboard/settings",
       label: "Settings",
@@ -627,7 +686,7 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
 
                   <div>
                     <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fy-soft)]">
-                      Admin
+                      {canManageTeam ? "Admin" : "General"}
                     </div>
                     <ul className="space-y-1">
                       {adminNavItems.map((item) => {
@@ -1004,16 +1063,16 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
                         className="flex items-center gap-2 rounded-full border border-[var(--fy-line)] bg-[var(--fy-card)] py-1 pl-1 pr-2.5 transition-colors hover:bg-[var(--fy-panel)]"
                       >
                         <Avatar
-                          name={initialUser.name}
+                          name={currentUser.name}
                           size="xs"
                           status="online"
                         />
                         <div className="hidden text-left md:block">
                           <div className="max-w-[120px] truncate text-xs font-semibold leading-tight text-[var(--fy-ink)]">
-                            {initialUser.name}
+                            {currentUser.name}
                           </div>
                           <div className="text-[10px] leading-tight text-[var(--fy-muted)]">
-                            {USER_ROLE_META[initialUser.role].label}
+                            {USER_ROLE_META[currentUser.role].label}
                           </div>
                         </div>
                       </Link>
@@ -1102,16 +1161,16 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
                     <div className="mb-4 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <Avatar
-                          name={initialUser.name}
+                          name={currentUser.name}
                           size="sm"
                           status="online"
                         />
                         <div>
                           <div className="text-sm font-bold text-[var(--fy-ink)]">
-                            {initialUser.name}
+                            {currentUser.name}
                           </div>
                           <div className="text-xs text-[var(--fy-muted)]">
-                            {initialUser.email}
+                            {currentUser.email}
                           </div>
                         </div>
                       </div>
@@ -1137,11 +1196,15 @@ export function CrmShell({ initialUser, children }: CrmShellProps) {
                           label: "Packages",
                           icon: Compass,
                         },
-                        {
-                          href: "/dashboard/team",
-                          label: "Team & Access",
-                          icon: ShieldCheck,
-                        },
+                        ...(canManageTeam
+                          ? [
+                              {
+                                href: "/dashboard/team",
+                                label: "Team & Access",
+                                icon: ShieldCheck,
+                              },
+                            ]
+                          : []),
                         {
                           href: "/dashboard/settings",
                           label: "Settings",

@@ -9,6 +9,7 @@ import {
   UserPlus,
   Loader2,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useCrmRealtime, useCrmShell } from "@/components/crm/CrmShell";
 import {
@@ -37,7 +38,7 @@ const INPUT_CLASS =
   "w-full rounded-xl border border-[var(--fy-line)] bg-[var(--fy-panel)] px-3 py-2 text-sm text-[var(--fy-ink)] placeholder:text-[var(--fy-soft)] focus:border-[var(--fy-a)] focus:bg-[var(--fy-card)] focus:outline-none";
 
 export default function TeamPage() {
-  const { user: currentUser } = useCrmShell();
+  const { user: currentUser, refreshUser } = useCrmShell();
   const { lastEvent } = useCrmRealtime();
 
   const [users, setUsers] = useState<TeamUserRecord[]>([]);
@@ -49,6 +50,11 @@ export default function TeamPage() {
     currentUser.role === "SUPER_ADMIN" || currentUser.role === "ADMIN";
 
   const loadUsers = useCallback(async () => {
+    if (!canManageTeam) {
+      setUsers([]);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await apiFetch<unknown>("/api/admin/users");
       setUsers(unwrapList<TeamUserRecord>(res, ["users"]));
@@ -58,7 +64,7 @@ export default function TeamPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canManageTeam]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -68,14 +74,14 @@ export default function TeamPage() {
   }, [loadUsers]);
 
   useEffect(() => {
-    if (!lastEvent) return;
+    if (!lastEvent || !canManageTeam) return;
     if (lastEvent.entity === "USER") {
       const timer = window.setTimeout(() => {
         void loadUsers();
       }, 0);
       return () => window.clearTimeout(timer);
     }
-  }, [lastEvent, loadUsers]);
+  }, [lastEvent, canManageTeam, loadUsers]);
 
   const handlePatchUser = async (
     target: TeamUserRecord,
@@ -99,6 +105,9 @@ export default function TeamPage() {
         detail: `${updated.role} · ${updated.isActive ? "Active" : "Inactive"}`,
       });
     } catch (err) {
+      if (err instanceof ApiClientError && err.status === 403) {
+        void refreshUser();
+      }
       setErrorMsg(
         err instanceof ApiClientError
           ? err.message
@@ -107,6 +116,56 @@ export default function TeamPage() {
       void loadUsers();
     }
   };
+
+  if (!canManageTeam) {
+    return (
+      <div className="space-y-5">
+        <ViewHead
+          eyebrow="Role-Based Access Control"
+          title="Team & Access"
+          subtitle="Restricted to Super Admin and Admin workspaces."
+        />
+        <Card className="mx-auto max-w-2xl space-y-4 p-6">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--fy-warn-bg)] text-[var(--fy-warn-fg)]">
+              <Lock className="h-5 w-5" strokeWidth={1.75} />
+            </span>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-[var(--fy-ink)]">
+                  Admin Access Required
+                </h2>
+                <StatusPill tone="neutral" dot>
+                  {USER_ROLE_META[currentUser.role].label}
+                </StatusPill>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--fy-muted)]">
+                Your active account (<strong>{currentUser.name}</strong>) is currently assigned the{" "}
+                <strong>{USER_ROLE_META[currentUser.role].label}</strong> role. Only{" "}
+                <strong>Super Admin</strong> or <strong>Admin</strong> accounts can view or modify
+                staff roles and team access.
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--fy-soft)]">
+                If an Admin promotes your role, permissions unlock here automatically in real time.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--fy-line)] pt-4">
+            <Link href="/dashboard" className="fy-primary px-4 py-2 text-xs">
+              Back to Command Dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={() => void refreshUser()}
+              className="fy-ghost px-4 py-2 text-xs"
+            >
+              Sync Permissions Now
+            </button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

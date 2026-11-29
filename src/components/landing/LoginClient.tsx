@@ -25,6 +25,7 @@ import {
   RiseTitle,
   StatusPill,
 } from "@/components/ui/fernly-primitives";
+import { broadcastLocalSync } from "@/hooks/useRealtimeSync";
 import type { AuthUser } from "@/types/crm";
 import { ThemeToggleButton } from "./ThemeToggleButton";
 import { useLandingTheme } from "./useLandingTheme";
@@ -103,6 +104,16 @@ export function LoginClient({ nextPath, existingUser }: LoginClientProps) {
             "Sign-in failed. Verify your credentials or demo seed availability.",
         );
         return;
+      }
+
+      if (body.user) {
+        broadcastLocalSync({
+          entity: "USER",
+          action: "UPDATED",
+          entityId: body.user.id,
+          title: `Signed in as ${body.user.name}`,
+          detail: body.user.role,
+        });
       }
 
       router.push(safeTarget);
