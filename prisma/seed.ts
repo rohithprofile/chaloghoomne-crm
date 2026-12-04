@@ -33,6 +33,14 @@ function addDays(base: Date, days: number): Date {
 }
 
 async function main() {
+  if (!process.argv.includes("--force")) {
+    const existingUsers = await prisma.user.count();
+    if (existingUsers > 0) {
+      console.log("[seed] Database already contains users — skipping demo seed (pass --force to re-seed).");
+      return;
+    }
+  }
+
   const now = new Date();
 
   const adminUser = await prisma.user.upsert({
